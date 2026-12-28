@@ -1,0 +1,26 @@
+min_version = "2025.7.12"
+
+[tools]
+python = "3.13"
+node = "24"
+
+[tasks."workbench:install"]
+run = "python -I -B tools/workbench.py install"
+
+[tasks."workbench:install-dev"]
+run = "python -I -B tools/workbench.py install-dev"
+
+[tasks."workbench:start"]
+run = "python -I -B tools/workbench.py start"
+
+[tasks."workbench:status"]
+run = "python -I -B tools/workbench.py status"
+
+[tasks."workbench:stop"]
+run = "python -I -B tools/workbench.py stop"
+
+[tasks."workbench:verify"]
+run = "python -I -B tools/workbench.py verify"
+
+[tasks."dev"]
+run = "python -I -B tools/workbench.py dev"
