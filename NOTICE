@@ -9,7 +9,9 @@ Workbench originated in the Emperor repository. The Emperor framework is a
 separate project and retains its own license. Third-party software, fonts,
 datasets, model weights and other materials retain their own licenses and
 copyright notices. The bundled JetBrains Mono and Plus Jakarta Sans fonts
-use the SIL Open Font License 1.1.
+use the SIL Open Font License 1.1. They were converted from TTF to WOFF2
+without subsetting, using Google Fonts revision
+https://github.com/google/fonts/tree/5bb28733cec313b63fbd415b574b5ae35c8aa8b8
 
 Workbench source
 https://github.com/InkRavenMedia/emperor-workbench
