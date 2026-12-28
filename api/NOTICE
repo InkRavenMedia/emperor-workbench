@@ -1,0 +1,18 @@
+Emperor Workbench API
+Copyright (c) 2026 InkRavenMedia
+
+InkRavenMedia licenses the original Workbench code, documentation and assets
+it owns or is authorized to license under the MIT License. See LICENSE for
+the full terms.
+
+Workbench originated in the Emperor repository. The Emperor framework is a
+separate project and retains its own license. Third-party software, fonts,
+datasets, model weights and other materials retain their own licenses and
+copyright notices. The bundled JetBrains Mono and Plus Jakarta Sans fonts
+use the SIL Open Font License 1.1.
+
+Workbench source
+https://github.com/InkRavenMedia/emperor-workbench
+
+Original Emperor repository
+https://github.com/InkRavenMedia/emperor
