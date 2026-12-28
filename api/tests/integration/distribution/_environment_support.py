@@ -20,7 +20,6 @@ REQUIRED_BACKEND_TEST_MODULES = (
     ("httpx", "httpx"),
     ("lightning", "lightning.pytorch"),
     ("ruff", "ruff"),
-    ("filelock", "filelock"),
     ("psutil", "psutil"),
 )
 

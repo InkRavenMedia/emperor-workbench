@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import math
 import os
@@ -17,6 +18,8 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -275,6 +278,57 @@ def _reject_runtime_link(path: Path) -> None:
         or (stat.S_ISREG(info.st_mode) and info.st_nlink > 1)
     ):
         raise SystemExit(f"Refusing link-like Workbench path: {path}")
+
+
+def _set_launcher_lock(fd: int, *, release: bool) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(fd, msvcrt.LK_UNLCK if release else msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        mode = fcntl.LOCK_UN if release else fcntl.LOCK_EX | fcntl.LOCK_NB
+        fcntl.flock(fd, mode)
+
+
+@contextmanager
+def launcher_lock(*, timeout: float = 30.0) -> Iterator[None]:
+    """Serialize installation and service control on one stable lock file."""
+    path = APP_ROOT / "launcher.lock"
+    for component in (APP_ROOT.parent, APP_ROOT, path):
+        _reject_runtime_link(component)
+    if path.exists() and not path.is_file():
+        raise SystemExit(f"Expected a regular Workbench lock file: {path}")
+    # Never truncate or unlink a lock file that another process may have open.
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                _set_launcher_lock(fd, release=False)
+                break
+            except OSError as error:
+                if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Timed out waiting for Workbench.") from error
+                time.sleep(min(remaining, 0.05))
+        try:
+            info = os.fstat(fd)
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1
+                or not os.path.samestat(info, path.lstat())
+            ):
+                raise SystemExit(f"Invalid or replaced Workbench lock file: {path}")
+            yield
+        finally:
+            _set_launcher_lock(fd, release=True)
+    finally:
+        os.close(fd)
 
 
 def resolve_executable(name: str, *, windows_name: str | None = None) -> str:
@@ -882,20 +936,16 @@ def _recorded_spec(spec: ServiceSpec, *, starting: bool) -> ServiceSpec:
 
 
 def workbench(action: str) -> int:
-    from filelock import FileLock
-
-    source = _registration().get("developmentSource")
-    development = Path(source) if source else None
-    if action == "dev":
-        if not development:
-            raise SystemExit(
-                "From Workbench sources, run mise run workbench:install-dev."
-            )
-        action = "start"
-    _reject_runtime_link(RUNTIME_ROOT)
-    lock = APP_ROOT / "launcher.lock"
-    _reject_runtime_link(lock)
-    with FileLock(str(lock), timeout=30):
+    with launcher_lock():
+        source = _registration().get("developmentSource")
+        development = Path(source) if source else None
+        if action == "dev":
+            if not development:
+                raise SystemExit(
+                    "From Workbench sources, run mise run workbench:install-dev."
+                )
+            action = "start"
+        _reject_runtime_link(RUNTIME_ROOT)
         owner = RUNTIME_ROOT / "project.json"
         _reject_runtime_link(owner)
         binding = {"project": str(REPOSITORY_ROOT)}

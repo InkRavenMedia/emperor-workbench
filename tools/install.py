@@ -194,9 +194,9 @@ def _build_release(directory: Path, host_site: Path, *, development: bool) -> No
 from importlib.util import find_spec
 from pathlib import Path
 import sys
-import fastapi, filelock, psutil, uvicorn
+import fastapi, psutil, uvicorn
 root = Path(sys.argv[1])
-for name in ("emperor_workbench", "fastapi", "uvicorn", "filelock", "psutil"):
+for name in ("emperor_workbench", "fastapi", "uvicorn", "psutil"):
     if not Path(find_spec(name).origin).resolve().is_relative_to(root):
         raise SystemExit(f"Non-local Workbench package: {name}")
 for name in ("emperor", "model_runtime", "models"):
@@ -318,8 +318,6 @@ def install(*, development: bool, from_git: bool = False) -> None:
         # Use the host pip as a build tool, always targeting a new private venv.
         command = [str(host), "-I", "-B", str(Path(__file__).resolve()), *sys.argv[1:]]
         raise SystemExit(subprocess.run(command, cwd=project, check=False).returncode)
-    from filelock import FileLock
-
     root = launcher.APP_ROOT
     for path in (
         root.parent,
@@ -359,7 +357,7 @@ def install(*, development: bool, from_git: bool = False) -> None:
         os.environ.clear()
         os.environ.update(environment)
         tempfile.tempdir = str(root / "cache/tmp")
-        with FileLock(str(root / "launcher.lock"), timeout=30):
+        with launcher.launcher_lock():
             if (root / "install.json").exists():
                 _check_stopped()
             directory = root / "releases" / uuid.uuid4().hex
