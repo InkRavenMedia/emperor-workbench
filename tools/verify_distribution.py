@@ -202,8 +202,8 @@ def verify_sdist(path: Path) -> None:
         )
         config = tomllib.loads(read("pyproject.toml").decode())
         require(
-            "setuptools>=77.0.0" in config["build-system"]["requires"],
-            "Missing PEP 639 build support",
+            "setuptools>=84.1.0" in config["build-system"]["requires"],
+            "Unexpected setuptools build requirement",
         )
         for name in LEGAL:
             require(read(name) == (API / name).read_bytes(), f"Wrong source {name}")
@@ -298,7 +298,8 @@ def build_api(directory: Path) -> tuple[Path, Path]:
             "-m",
             "build",
             "--quiet",
-            "--no-isolation",
+            "--dependency-constraints-txt",
+            str(ROOT / "constraints/build.txt"),
             "--outdir",
             str(directory),
             str(source),
