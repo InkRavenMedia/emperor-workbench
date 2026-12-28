@@ -68,7 +68,7 @@ export function WorkbenchWorkspaceNav({
                   )}
                   aria-hidden
                 />
-                <span>{item.label}</span>
+                <span>{item.label}</span>{" "}
                 {item.value === "training" && trainingStatus && (
                   <span
                     className={cn(

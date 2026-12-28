@@ -251,6 +251,7 @@ function LogsAccordionHeader({
           />
           <span className="truncate text-sm font-bold text-ink">{label}</span>
         </span>
+        {" "}
         <Badge className="shrink-0 whitespace-nowrap">{badge}</Badge>
       </button>
       {actions && <div className="min-w-0">{actions}</div>}
