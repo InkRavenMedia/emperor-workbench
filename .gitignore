@@ -22,3 +22,4 @@ dist/
 /web/out/
 /web/tsconfig.tsbuildinfo
 /api/src/emperor_workbench/_static/
+/docs/
