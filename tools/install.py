@@ -210,7 +210,39 @@ if not torch.is_relative_to(Path.cwd() / "torchenv"):
     subprocess.run([str(python), "-I", "-B", "-c", probe, str(directory)], check=True)
 
 
-def _publish(directory: Path, *, development: bool) -> None:
+def _clone_commit(app: Path) -> str:
+    """Accept only a clean main checkout staged by the project's install task."""
+    staging = ROOT.parent
+    if (
+        staging.parent != app
+        or not staging.name.startswith(".install-")
+        or ROOT.name != "source"
+        or not (ROOT / ".git").is_dir()
+        or (ROOT / ".git").is_symlink()
+    ):
+        raise SystemExit("Expected a fresh Workbench clone in the install directory.")
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(
+            ["git", "-C", str(ROOT), *args], text=True
+        ).strip()
+
+    expected = "https://github.com/InkRavenMedia/emperor-workbench.git"
+    commit = git("rev-parse", "HEAD")
+    if (
+        Path(git("rev-parse", "--show-toplevel")).resolve() != ROOT
+        or git("remote", "get-url", "origin") != expected
+        or git("branch", "--show-current") != "main"
+        or git("rev-parse", "refs/remotes/origin/main") != commit
+        or git("status", "--porcelain", "--ignored")
+    ):
+        raise SystemExit("Expected a clean Workbench clone of origin/main.")
+    return commit
+
+
+def _publish(
+    directory: Path, *, development: bool, source_commit: str | None = None
+) -> None:
     root = launcher.APP_ROOT
     files = (
         "_emperor_windows_jobs.py",
@@ -229,14 +261,17 @@ def _publish(directory: Path, *, development: bool) -> None:
             path = staging / filename
             shutil.copyfile(ROOT / "tools" / filename, path)
             path.chmod(0o700 if filename == "run" else 0o600)
-        launcher._write_json_atomic(
-            staging / "install.json",
-            {
-                "project": str(launcher.REPOSITORY_ROOT),
-                "release": directory.name,
-                "developmentSource": str(directory) if development else None,
-            },
-        )
+        registration = {
+            "project": str(launcher.REPOSITORY_ROOT),
+            "release": directory.name,
+            "developmentSource": str(directory) if development else None,
+        }
+        if source_commit is not None:
+            # Only the disposable clone may move. Never update a previous release
+            # or a manually selected source checkout in place.
+            ROOT.rename(directory / "source")
+            registration["sourceCommit"] = source_commit
+        launcher._write_json_atomic(staging / "install.json", registration)
         replaced: list[str] = []
         try:
             for filename in files:
@@ -273,7 +308,9 @@ def _check_stopped() -> None:
             )
 
 
-def install(*, development: bool) -> None:
+def install(*, development: bool, from_git: bool = False) -> None:
+    if from_git and development:
+        raise SystemExit("Use a local checkout for development mode.")
     project = launcher.REPOSITORY_ROOT
     host = project / "torchenv" / launcher.PYTHON
     site = launcher.check_host()
@@ -292,14 +329,14 @@ def install(*, development: bool) -> None:
         root / "launcher.lock",
     ):
         launcher._reject_runtime_link(path)
-    if (
-        root.exists()
-        and not (root / "install.json").is_file()
-        and (not root.is_dir() or any(root.iterdir()))
-    ):
-        raise SystemExit(f"Refusing to overwrite an unrecognized directory: {root}")
-    if (root / "install.json").is_file():
+    commit = _clone_commit(root) if from_git else None
+    registered = (root / "install.json").is_file()
+    if registered:
         launcher._registration()
+    elif root.exists():
+        allowed = {ROOT.parent} if from_git else set()
+        if not root.is_dir() or set(root.iterdir()) != allowed:
+            raise SystemExit(f"Refusing to overwrite an unrecognized directory: {root}")
     new_parent = not root.parent.exists()
     new_root = not root.exists()
     root.mkdir(parents=True, mode=0o700, exist_ok=not new_root)
@@ -329,12 +366,12 @@ def install(*, development: bool) -> None:
             directory.mkdir(mode=0o700, parents=True)
             try:
                 _build_release(directory, site, development=development)
-                _publish(directory, development=development)
+                _publish(directory, development=development, source_commit=commit)
             except BaseException:
                 shutil.rmtree(directory, ignore_errors=True)
                 raise
     except BaseException:
-        if new_root and not (root / "install.json").exists():
+        if not registered and not (root / "install.json").exists():
             # Never recursively remove the app root or any user state.
             shutil.rmtree(root / "cache", ignore_errors=True)
             (root / "launcher.lock").unlink(missing_ok=True)
@@ -354,5 +391,6 @@ def install(*, development: bool) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--development", action="store_true")
+    parser.add_argument("--from-git", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    install(development=args.development)
+    install(development=args.development, from_git=args.from_git)
