@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const configValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-export const configOverridesSchema = z.record(configValueSchema);
+export const configOverridesSchema = z.record(z.string(), configValueSchema);
 export const imageMimeTypeSchema = z.enum([
   "image/png",
   "image/jpeg",
@@ -31,11 +31,11 @@ export const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
     z.boolean(),
     z.null(),
     z.array(jsonValueSchema),
-    z.record(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
   ]),
 );
 
-export const jsonObjectSchema = z.record(jsonValueSchema);
+export const jsonObjectSchema = z.record(z.string(), jsonValueSchema);
 export const responseCompletenessSchema = z.object({
   sourceItemCount: z.number().optional().nullable(),
   returnedItemCount: z.number().optional().nullable(),

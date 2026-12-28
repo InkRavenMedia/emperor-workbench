@@ -213,7 +213,7 @@ type PaginatedParams = Record<
 
 type FetchPaginatedOptions<TPage extends PaginatedPage, TItem> = {
   endpoint: string;
-  schema: z.ZodType<TPage, z.ZodTypeDef, unknown>;
+  schema: z.ZodType<TPage>;
   params?: PaginatedParams;
   pagination?: { limit: number; offset?: number };
   includeAllPages?: boolean;

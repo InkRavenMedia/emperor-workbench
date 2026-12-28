@@ -125,10 +125,7 @@ describe("SelectOnlyDropdown", () => {
 
   it("opens a top-layer menu above a trigger near the viewport bottom", async () => {
     const user = userEvent.setup();
-    const showPopover = vi.fn();
-    const prototype = HTMLElement.prototype;
-    const previous = Object.getOwnPropertyDescriptor(prototype, "showPopover");
-    Object.defineProperty(prototype, "showPopover", { configurable: true, value: showPopover });
+    const showPopover = vi.spyOn(HTMLElement.prototype, "showPopover");
     try {
       render(
         <div style={{ overflow: "hidden" }}>
@@ -155,11 +152,7 @@ describe("SelectOnlyDropdown", () => {
         transform: "translateY(-100%)",
       });
     } finally {
-      if (previous) {
-        Object.defineProperty(prototype, "showPopover", previous);
-      } else {
-        Reflect.deleteProperty(prototype, "showPopover");
-      }
+      showPopover.mockRestore();
     }
   });
 

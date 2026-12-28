@@ -10,6 +10,18 @@ class ResizeObserverMock {
 }
 
 if (typeof window !== "undefined") {
+  // jsdom hides closed popovers in its default stylesheet but lacks showPopover.
+  // Workbench unmounts the popup on close.
+  if (typeof HTMLElement.prototype.showPopover !== "function") {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement) {
+        this.style.display = "block";
+      },
+    });
+  }
+
   Object.defineProperty(window, "ResizeObserver", {
     configurable: true,
     writable: true,

@@ -18,7 +18,7 @@ type ApiRequestOptions = {
   signal?: AbortSignal;
 };
 
-const searchValues = z.record(z.array(configValueSchema));
+const searchValues = z.record(z.string(), z.array(configValueSchema));
 const randomSampleCount = z.number().int().min(1).max(MAX_RANDOM_SEARCH_SAMPLES);
 const gridSearch = z.object({
   mode: z.literal("grid"),
@@ -108,7 +108,7 @@ export const trainingRunPlanSchema = z.object({
   overrides: configOverridesSchema,
   search: trainingSearchSchema
     .nullable(),
-  presetSearches: z.record(trainingSearchSchema.nullable()),
+  presetSearches: z.record(z.string(), trainingSearchSchema.nullable()),
   logFolder: z.string(),
   isRandomSearch: z.boolean(),
   runs: z.array(trainingRunSchema),
@@ -333,7 +333,7 @@ export const trainingJobSchema = z.object({
   logDir: z.string().nullable(),
   events: z.array(trainingProgressEventSchema).optional().default([]),
   eventCount: z.number().optional().default(0),
-  eventCounts: z.record(z.number()).optional().default({}),
+  eventCounts: z.record(z.string(), z.number()).optional().default({}),
   eventsTruncated: z.boolean().optional().default(false),
   clusterGrowth: z.array(trainingClusterGrowthSchema).optional().default([]),
   logTail: z.array(z.string()),
