@@ -73,7 +73,6 @@ def _copy_api(directory: Path) -> Path:
     api.mkdir()
     for name in ("LICENSE", "NOTICE", "MANIFEST.in", "pyproject.toml"):
         shutil.copy2(API / name, api / name)
-    shutil.copy2(ROOT / "README.md", api / "README.md")
     shutil.copytree(
         API / "src/emperor_workbench",
         api / "src/emperor_workbench",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import tomllib
 import unittest
 import zipfile
 from pathlib import Path
@@ -33,6 +34,17 @@ class DistributionChecks(unittest.TestCase):
                     archive.writestr(name, value)
         with self.assertRaisesRegex(verify.VerificationError, reason):
             verify.verify_wheel(path, ui=False)
+
+    def test_api_metadata_files_exist_in_checkout(self) -> None:
+        with (verify.API / "pyproject.toml").open("rb") as stream:
+            project = tomllib.load(stream)["project"]
+        readme = project.get("readme")
+        if isinstance(readme, dict):
+            readme = readme.get("file")
+        if readme:
+            self.assertTrue((verify.API / readme).is_file(), readme)
+        for name in project["license-files"]:
+            self.assertTrue((verify.API / name).is_file(), name)
 
     def test_api_round_trip(self) -> None:
         verify.verify_sdist(self.sdist)
